@@ -30,9 +30,11 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(request -> {
                     var config = new org.springframework.web.cors.CorsConfiguration();
-                    config.setAllowedOrigins(List.of("*"));
-                    config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+                    config.setAllowedOrigins(List.of("http://localhost:5173", "http://localhost:3000"));
+                    config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
                     config.setAllowedHeaders(List.of("*"));
+                    config.setAllowCredentials(true);
+                    config.setMaxAge(3600L);
                     return config;
                 }))
                 .authorizeHttpRequests(auth -> auth
@@ -41,6 +43,11 @@ public class SecurityConfig {
                         .requestMatchers("/api/users/register-technician").permitAll()
                         .requestMatchers("/api/users/verify").permitAll()
                         .requestMatchers("/api/users/approve-technician/**").hasRole("ADMIN")
+
+                        // Applications - public submit, admin-only for management
+                        .requestMatchers("/api/applications/submit").authenticated()
+                        .requestMatchers("/api/applications/user/**").authenticated()
+                        .requestMatchers("/api/applications/**").hasRole("ADMIN")
 
                         // Admin-only APIs
                         .requestMatchers("/api/technicians/**").hasRole("ADMIN")

@@ -16,7 +16,7 @@ public class RateForServiceService {
     private final RateForServiceRepository rateForServiceRepository;
     private final TechnicianRepository technicianRepository;
 
-    public ApiResponse addRate(Long technicianId, RateForServiceRequest request) {
+    public ApiResponse<?> addRate(Long technicianId, RateForServiceRequest request) {
 
         Technician technician = technicianRepository.findById(technicianId)
                 .orElseThrow(() -> new RuntimeException("Technician not found"));
@@ -28,11 +28,11 @@ public class RateForServiceService {
 
         rateForServiceRepository.save(rate);
 
-        return new ApiResponse(true, "Service rate added successfully", rate);
+        return new ApiResponse<>(true, "Service rate added successfully", rate);
     }
 
-    public ApiResponse getRates(Long technicianId) {
-        return new ApiResponse(
+    public ApiResponse<?> getRates(Long technicianId) {
+        return new ApiResponse<>(
                 true,
                 "Rates fetched successfully",
                 rateForServiceRepository.findByTechnicianId(technicianId)

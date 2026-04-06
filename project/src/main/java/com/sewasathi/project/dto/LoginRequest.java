@@ -4,6 +4,6 @@ import lombok.Data;
 
 @Data
 public class LoginRequest {
-    private String username;  // ✅ This should be EMAIL
+    private String email;  // ✅ Changed from username to email
     private String password;
 }

@@ -13,6 +13,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -101,5 +102,41 @@ public class UserService {
         userRepository.save(user);
 
         return new ApiResponse<>("Technician approved!", user, true);
+    }
+
+    /**
+     * Get user profile by ID
+     * Returns the user with current role and status
+     */
+    public User getUserById(Long id) {
+        return userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("USER_NOT_FOUND"));
+    }
+
+    /**
+     * Get all users from the database
+     * Admin only - returns all users regardless of role
+     */
+    public List<User> getAllUsers() {
+        return userRepository.findAll();
+    }
+
+    /**
+     * Get users filtered by role
+     * Returns all users with the specified role (CUSTOMER, PROVIDER, etc.)
+     */
+    public List<User> getUsersByRole(Role role) {
+        return userRepository.findByRole(role);
+    }
+
+    /**
+     * Delete a user by ID
+     * Admin only - permanently deletes a user from the database
+     */
+    public void deleteUser(Long id) {
+        if (!userRepository.existsById(id)) {
+            throw new RuntimeException("USER_NOT_FOUND");
+        }
+        userRepository.deleteById(id);
     }
 }
