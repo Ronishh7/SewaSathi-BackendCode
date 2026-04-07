@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/assignment")
@@ -17,40 +18,85 @@ public class AssignmentController {
 
     private final AssignmentService assignmentService;
 
-    // CREATE assignment
+    // CREATE
     @PostMapping
-    public ResponseEntity<Assignment> createAssignment(@RequestBody AssignmentRequest request) {
-        return ResponseEntity.ok(assignmentService.createAssignment(request));
+    public ResponseEntity<?> createAssignment(@RequestBody AssignmentRequest request) {
+        try {
+            Assignment assignment = assignmentService.createAssignment(request);
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "data", assignment,
+                    "message", "Assignment created successfully"
+            ));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", e.getMessage()
+            ));
+        }
     }
 
-    // GET all assignments
+    // GET all
     @GetMapping
     public ResponseEntity<List<Assignment>> getAllAssignments() {
         return ResponseEntity.ok(assignmentService.getAllAssignments());
     }
 
-    // GET assignment by ID
+    // GET by ID
     @GetMapping("/{id}")
-    public ResponseEntity<Assignment> getAssignmentById(@PathVariable Long id) {
-        return ResponseEntity.ok(assignmentService.getAssignmentById(id));
+    public ResponseEntity<?> getAssignmentById(@PathVariable Long id) {
+        try {
+            Assignment assignment = assignmentService.getAssignmentById(id);
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "data", assignment
+            ));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", e.getMessage()
+            ));
+        }
     }
 
-    // GET assignments by technician
+    // GET by Technician
     @GetMapping("/technician/{techId}")
     public ResponseEntity<List<Assignment>> getAssignmentsByTechnician(@PathVariable Long techId) {
         return ResponseEntity.ok(assignmentService.getAssignmentsByTechnician(techId));
     }
 
-    // UPDATE assignment
+    // UPDATE
     @PutMapping("/{id}")
-    public ResponseEntity<Assignment> updateAssignment(@PathVariable Long id, @RequestBody AssignmentRequest request) {
-        return ResponseEntity.ok(assignmentService.updateAssignment(id, request));
+    public ResponseEntity<?> updateAssignment(@PathVariable Long id, @RequestBody AssignmentRequest request) {
+        try {
+            Assignment assignment = assignmentService.updateAssignment(id, request);
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "data", assignment,
+                    "message", "Assignment updated successfully"
+            ));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", e.getMessage()
+            ));
+        }
     }
 
-    // DELETE assignment
+    // DELETE
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> deleteAssignment(@PathVariable Long id) {
-        assignmentService.deleteAssignment(id);
-        return ResponseEntity.ok("Assignment deleted successfully");
+    public ResponseEntity<?> deleteAssignment(@PathVariable Long id) {
+        try {
+            assignmentService.deleteAssignment(id);
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "message", "Assignment deleted successfully"
+            ));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", e.getMessage()
+            ));
+        }
     }
 }

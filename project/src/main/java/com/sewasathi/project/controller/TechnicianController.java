@@ -1,5 +1,6 @@
 package com.sewasathi.project.controller;
 
+import com.sewasathi.project.dto.TechnicianRegisterRequest;
 import com.sewasathi.project.dto.TechnicianRequest;
 import com.sewasathi.project.model.Technician;
 import com.sewasathi.project.service.TechnicianService;
@@ -17,19 +18,20 @@ public class TechnicianController {
 
     private final TechnicianService technicianService;
 
-    // CREATE
-    @PostMapping("/add")
-    public ResponseEntity<Technician> createTechnician(@RequestBody TechnicianRequest request) {
-        return ResponseEntity.ok(technicianService.createTechnician(request));
+    // REGISTER Technician
+    @PostMapping("/register")
+    public ResponseEntity<Technician> registerTechnician(@RequestBody TechnicianRegisterRequest request) {
+        Technician technician = technicianService.registerTechnician(request);
+        return ResponseEntity.ok(technician);
     }
 
-    // READ all
+    // GET all
     @GetMapping
     public ResponseEntity<List<Technician>> getAllTechnicians() {
         return ResponseEntity.ok(technicianService.getAllTechnicians());
     }
 
-    // READ by ID
+    // GET by ID
     @GetMapping("/{id}")
     public ResponseEntity<Technician> getTechnicianById(@PathVariable Long id) {
         return ResponseEntity.ok(technicianService.getTechnicianById(id));

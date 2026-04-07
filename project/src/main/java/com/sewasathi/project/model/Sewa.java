@@ -1,4 +1,3 @@
-
 package com.sewasathi.project.model;
 
 import jakarta.persistence.*;

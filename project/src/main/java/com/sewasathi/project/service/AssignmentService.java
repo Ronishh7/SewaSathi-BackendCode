@@ -20,10 +20,11 @@ public class AssignmentService {
     private final BookingRepository bookingRepository;
     private final TechnicianRepository technicianRepository;
 
-    // CREATE assignment
+    // CREATE
     public Assignment createAssignment(AssignmentRequest request) {
         Booking booking = bookingRepository.findById(request.getBookingId())
                 .orElseThrow(() -> new RuntimeException("Booking not found"));
+
         Technician technician = technicianRepository.findById(request.getTechnicianId())
                 .orElseThrow(() -> new RuntimeException("Technician not found"));
 
@@ -35,27 +36,29 @@ public class AssignmentService {
         return assignmentRepository.save(assignment);
     }
 
-    // READ all assignments
+    // GET all
     public List<Assignment> getAllAssignments() {
         return assignmentRepository.findAll();
     }
 
-    // READ by ID
+    // GET by ID
     public Assignment getAssignmentById(Long id) {
         return assignmentRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Assignment not found"));
     }
 
-    // READ assignments by Technician
+    // GET by Technician
     public List<Assignment> getAssignmentsByTechnician(Long technicianId) {
         return assignmentRepository.findByTechnicianId(technicianId);
     }
 
-    // UPDATE assignment
+    // UPDATE
     public Assignment updateAssignment(Long id, AssignmentRequest request) {
         Assignment assignment = getAssignmentById(id);
+
         Booking booking = bookingRepository.findById(request.getBookingId())
                 .orElseThrow(() -> new RuntimeException("Booking not found"));
+
         Technician technician = technicianRepository.findById(request.getTechnicianId())
                 .orElseThrow(() -> new RuntimeException("Technician not found"));
 
@@ -66,8 +69,11 @@ public class AssignmentService {
         return assignmentRepository.save(assignment);
     }
 
-    // DELETE assignment
+    // DELETE
     public void deleteAssignment(Long id) {
+        if (!assignmentRepository.existsById(id)) {
+            throw new RuntimeException("Assignment not found");
+        }
         assignmentRepository.deleteById(id);
     }
 }

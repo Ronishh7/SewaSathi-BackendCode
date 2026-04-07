@@ -1,14 +1,11 @@
 package com.sewasathi.project.model;
 
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.Data;
 
+@Data
 @Entity
 @Table(name = "assignments")
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
 public class Assignment {
 
     @Id
@@ -16,12 +13,13 @@ public class Assignment {
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name = "booking_id")
+    @JoinColumn(name = "booking_id", nullable = false)
     private Booking booking;
 
     @ManyToOne
-    @JoinColumn(name = "technician_id")
+    @JoinColumn(name = "technician_id", nullable = false)
     private Technician technician;
 
-    private String status; // PENDING, IN_PROGRESS, COMPLETED
+    @Column(nullable = false)
+    private String status;
 }

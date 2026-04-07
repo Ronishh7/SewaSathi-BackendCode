@@ -2,13 +2,11 @@ package com.sewasathi.project.dto;
 
 import lombok.Data;
 
-import java.util.List;
-
 @Data
 public class TechnicianRequest {
-    private String name;
-    private String email;
+    private String fullName;          // Technician name
     private String phone;
-    private List<String> specializations;
-    private String status;
+    private String citizenshipImage;  // Path or URL of citizenship image
+    private String panImage;          // Path or URL of PAN image
+    private String status;            // "NOT_ACTIVE" or "ACTIVE"
 }

@@ -1,17 +1,10 @@
 package com.sewasathi.project.model;
 
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.Data;
 
-import java.util.List;
-
+@Data
 @Entity
-@Table(name = "technicians")
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
 public class Technician {
 
     @Id
@@ -21,17 +14,13 @@ public class Technician {
     private String name;
     private String email;
     private String phone;
-
-    @ElementCollection
-    private List<String> specializations; // e.g., plumbing, electrical
-
-    private String status; // ACTIVE, INACTIVE
-
     private String citizenshipImage;
     private String panImage;
 
-    // Add relationship to User
+    @Enumerated(EnumType.STRING)
+    private UserStatus status;  // Enum, not String
+
     @OneToOne
-    @JoinColumn(name = "user_id")
+    @JoinColumn(name = "user_id", nullable = false)
     private User user;
 }

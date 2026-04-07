@@ -4,6 +4,7 @@ import com.sewasathi.project.service.CustomUserDetailsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -36,25 +37,25 @@ public class SecurityConfig {
                     return config;
                 }))
                 .authorizeHttpRequests(auth -> auth
-                        // Public APIs
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/users/register-technician").permitAll()
                         .requestMatchers("/api/users/verify").permitAll()
-                        .requestMatchers("/api/users/approve-technician/**").hasRole("ADMIN")
 
-                        // Admin-only APIs
-                        .requestMatchers("/api/technicians/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/services/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/services/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/services/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/services/**").hasRole("ADMIN")
+
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
-                        // Authenticated users
+                        .requestMatchers("/api/technicians/**").permitAll()
+                        .requestMatchers("/api/rates/**").permitAll()
+
+                        .requestMatchers("/api/users/approve-technician/**").hasRole("ADMIN")
+                        .requestMatchers("/api/assignments/**").permitAll()
                         .requestMatchers("/api/bookings/**").authenticated()
-                        .requestMatchers("/api/services/**").authenticated()
-
-                        // Assignments accessible by ADMIN and TECHNICIAN
-                        .requestMatchers("/api/assignments/**").hasAnyRole("ADMIN","TECHNICIAN")
-
-                        // All other requests require authentication
                         .anyRequest().authenticated()
+
                 )
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
@@ -63,8 +64,6 @@ public class SecurityConfig {
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
-
-
 
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {

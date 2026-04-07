@@ -3,6 +3,7 @@ package com.sewasathi.project.controller;
 import com.sewasathi.project.dto.ReviewRequest;
 import com.sewasathi.project.model.Review;
 import com.sewasathi.project.service.ReviewService;
+import com.sewasathi.project.util.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -20,13 +21,12 @@ public class ReviewController {
 
     // Add review
     @PostMapping
-    public ResponseEntity<Review> addReview(@RequestBody ReviewRequest request,
-                                            Authentication authentication) {
+    public ResponseEntity<ApiResponse> addReview(@RequestBody ReviewRequest request,
+                                                 Authentication authentication) {
 
         String username = authentication.getName();
-        return ResponseEntity.ok(
-                reviewService.addReview(request, username)
-        );
+        ApiResponse response = reviewService.addReview(request, username);
+        return ResponseEntity.ok(response);
     }
 
     // Get reviews by service

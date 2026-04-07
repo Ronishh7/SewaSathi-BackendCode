@@ -6,5 +6,5 @@ import lombok.Data;
 public class AssignmentRequest {
     private Long bookingId;
     private Long technicianId;
-    private String status; // PENDING, IN_PROGRESS, COMPLETED
+    private String status; // e.g., ASSIGNED, COMPLETED, PENDING
 }

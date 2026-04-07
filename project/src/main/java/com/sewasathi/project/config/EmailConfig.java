@@ -9,6 +9,7 @@ import java.util.Properties;
 public class EmailConfig {
 
     public static void sendMail(String email, String subject, String body) {
+
         final String username = "a1c444a54235ac";
         final String password = "a360a6c6d2ce41";
 
@@ -16,7 +17,7 @@ public class EmailConfig {
         prop.put("mail.smtp.auth", "true");
         prop.put("mail.smtp.starttls.enable", "true");
         prop.put("mail.smtp.host", "sandbox.smtp.mailtrap.io");
-        prop.put("mail.smtp.port", "2525");
+        prop.put("mail.smtp.port", "587");
 
         Session session = Session.getInstance(prop, new Authenticator() {
             @Override

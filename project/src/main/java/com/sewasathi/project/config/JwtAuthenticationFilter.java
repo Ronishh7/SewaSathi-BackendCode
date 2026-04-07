@@ -34,37 +34,39 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
 
         String path = request.getRequestURI();
+        String method = request.getMethod();
 
-        // ✅ PUBLIC ROUTES - BYPASS JWT CHECK
-        if (path.startsWith("/api/auth") || path.startsWith("/api/users") || path.startsWith("/api/services")) {
+        // ✅ Allow GET /api/services/** publicly
+        if (path.startsWith("/api/services") && "GET".equalsIgnoreCase(method)) {
             filterChain.doFilter(request, response);
             return;
         }
 
+        // ✅ Allow other public routes
+        if (path.startsWith("/api/auth") ||
+                path.startsWith("/api/users/register-technician") ||
+                path.startsWith("/api/users/verify")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        // JWT validation
         final String authHeader = request.getHeader("Authorization");
-
-        // ✅ NO TOKEN? BYPASS (CRITICAL FIX)
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            log.debug("No JWT token in header - bypassing auth");
             filterChain.doFilter(request, response);
             return;
         }
 
-        final String jwtToken = authHeader.substring(7);
-
-        // ✅ INVALID TOKEN FORMAT? BYPASS (CRASH PREVENTION)
-        if (jwtToken == null || jwtToken.trim().isEmpty() || !jwtToken.contains(".")) {
-            log.warn("Invalid JWT format: {}", jwtToken != null ? jwtToken.substring(0, Math.min(10, jwtToken.length())) : "null");
+        final String jwtToken = authHeader.substring(7).trim();
+        if (jwtToken.isEmpty()) {
             filterChain.doFilter(request, response);
             return;
         }
 
         try {
-            final String username = jwtUtil.extractUsername(jwtToken);
-
+            String username = jwtUtil.extractUsername(jwtToken);
             if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-
                 if (jwtUtil.validateToken(jwtToken, userDetails)) {
                     UsernamePasswordAuthenticationToken authToken =
                             new UsernamePasswordAuthenticationToken(
@@ -74,12 +76,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                             );
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
-                    log.debug("JWT authenticated user: {}", username);
                 }
             }
         } catch (Exception e) {
-            log.warn("JWT processing failed for token: {} - {}", jwtToken.substring(0, 20), e.getMessage());
-            // ✅ DON'T CRASH - CONTINUE WITHOUT AUTH
+            log.warn("Failed to process JWT: {}", e.getMessage());
         }
 
         filterChain.doFilter(request, response);

@@ -3,6 +3,7 @@ package com.sewasathi.project.service;
 import com.sewasathi.project.dto.ReviewRequest;
 import com.sewasathi.project.model.*;
 import com.sewasathi.project.repository.*;
+import com.sewasathi.project.util.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -17,14 +18,22 @@ public class ReviewService {
     private final UserRepository userRepository;
 
     // Add Review
-    public Review addReview(ReviewRequest request, String username) {
+    public ApiResponse addReview(ReviewRequest request, String username) {
 
+        // 1. Fetch user by username
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new RuntimeException("User not found. Make sure the JWT username exists in DB."));
 
+        // 2. Fetch booking
         Booking booking = bookingRepository.findById(request.getBookingId())
                 .orElseThrow(() -> new RuntimeException("Booking not found"));
 
+        // 3. Check if the booking belongs to this user
+        if (!booking.getUser().getId().equals(user.getId())) {
+            throw new RuntimeException("Booking does not belong to the logged-in user");
+        }
+
+        // 4. Create review
         Review review = Review.builder()
                 .rating(request.getRating())
                 .comment(request.getComment())
@@ -33,7 +42,9 @@ public class ReviewService {
                 .booking(booking)
                 .build();
 
-        return reviewRepository.save(review);
+        Review savedReview = reviewRepository.save(review);
+
+        return new ApiResponse(true, "Review added successfully", savedReview);
     }
 
     // Get reviews by service

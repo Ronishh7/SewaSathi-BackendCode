@@ -39,21 +39,27 @@ public class BookingController {
         );
     }
 
-    // ✅ GET ALL BOOKINGS (ADDED)
-    @GetMapping("/{id}")
+    // GET ALL BOOKINGS
+    @GetMapping
     public ResponseEntity<List<Booking>> getAllBookings() {
         return ResponseEntity.ok(bookingService.getAllBookings());
     }
 
-    // ✅ DELETE BOOKING (ADDED)
+    // GET BOOKING BY ID
+    @GetMapping("/{id}")
+    public ResponseEntity<Booking> getBookingById(@PathVariable Long id) {
+        return ResponseEntity.ok(bookingService.getBookingById(id));
+    }
+
+    // DELETE BOOKING
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteBooking(@PathVariable Long id) {
         bookingService.deleteBooking(id);
         return ResponseEntity.ok("Booking deleted successfully");
     }
 
-    // ✅ UPDATE STATUS (ADDED)
-    @PutMapping("/{id}")
+    // UPDATE STATUS
+    @PutMapping("/{id}/status")
     public ResponseEntity<Booking> updateStatus(@PathVariable Long id,
                                                 @RequestParam String status) {
         return ResponseEntity.ok(bookingService.updateStatus(id, status));

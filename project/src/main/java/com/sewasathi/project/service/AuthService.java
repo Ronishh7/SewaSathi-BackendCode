@@ -27,20 +27,44 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
 
-    public String verifyUser(String token) {
+    /** ---------------- USER/ADMIN LOGIN ---------------- **/
+    public Map<String, Object> login(LoginRequest request) {
+        logger.info("Login attempt for: {}", request.getUsername());
 
-        String username = jwtUtil.extractUsername(token);
+        User user = userRepository.findByUsername(request.getUsername())
+                .orElseThrow(() -> new RuntimeException("Invalid username or password"));
 
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        // Check password
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            logger.warn("Invalid password for: {}", request.getUsername());
+            throw new RuntimeException("Invalid username or password");
+        }
 
-        user.setStatus(UserStatus.ACTIVE);
+        // Check account is active
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new RuntimeException("Account not active");
+        }
 
-        userRepository.save(user);
+        // Generate JWT token
+        String token = jwtUtil.generateToken(user.getUsername());
 
-        return "User verified successfully";
+        Map<String, Object> response = new HashMap<>();
+        response.put("token", token);
+        response.put("id", user.getId());
+        response.put("username", user.getUsername());
+        response.put("fullName", user.getFullName());
+        response.put("email", user.getEmail());
+        response.put("phone", user.getPhone());
+        response.put("address", user.getAddress());
+        response.put("role", user.getRole().name());  // ROLE_USER or ROLE_ADMIN
+        response.put("status", user.getStatus().name());
+
+        logger.info("Login successful for: {} with role {}", user.getId(), user.getRole());
+
+        return response;
     }
 
+    /** ---------------- USER REGISTRATION ---------------- **/
     public Map<String, Object> register(RegisterRequest request) {
         logger.info("Registering user: {}", request.getEmail());
 
@@ -100,36 +124,17 @@ public class AuthService {
 
         return response;
     }
-    public Map<String, Object> login(LoginRequest request) {
-        logger.info("Login attempt for: {}", request.getUsername());
 
-        User user = userRepository.findByUsername(request.getUsername())
-                .orElseThrow(() -> new RuntimeException("Invalid username or password"));
+    /** ---------------- VERIFY USER ---------------- **/
+    public String verifyUser(String token) {
+        String username = jwtUtil.extractUsername(token);
 
-        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            logger.warn("Invalid password for: {}", request.getUsername());
-            throw new RuntimeException("Invalid username or password");
-        }
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
-        if (user.getStatus() != UserStatus.ACTIVE) {
-            throw new RuntimeException("Account not active");
-        }
+        user.setStatus(UserStatus.ACTIVE);
+        userRepository.save(user);
 
-        String token = jwtUtil.generateToken(user.getUsername());
-
-        Map<String, Object> response = new HashMap<>();
-        response.put("token", token);
-        response.put("id", user.getId());
-        response.put("username", user.getUsername());
-        response.put("fullName", user.getFullName());
-        response.put("email", user.getEmail());
-        response.put("phone", user.getPhone());
-        response.put("address", user.getAddress());
-        response.put("role", user.getRole().name());
-        response.put("status", user.getStatus().name());
-
-        logger.info("Login successful for: {}", user.getId());
-
-        return response;
+        return "User verified successfully";
     }
 }

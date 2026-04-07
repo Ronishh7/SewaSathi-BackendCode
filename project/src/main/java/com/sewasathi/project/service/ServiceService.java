@@ -28,13 +28,11 @@ public class ServiceService {
 
     public Sewa updateService(Long id, Sewa sewaDetails) {
         Sewa sewa = getServiceById(id);
-
         sewa.setName(sewaDetails.getName());
         sewa.setDescription(sewaDetails.getDescription());
         sewa.setPrice(sewaDetails.getPrice());
         sewa.setCategory(sewaDetails.getCategory());
         sewa.setImageUrl(sewaDetails.getImageUrl());
-
         return serviceRepository.save(sewa);
     }
 
