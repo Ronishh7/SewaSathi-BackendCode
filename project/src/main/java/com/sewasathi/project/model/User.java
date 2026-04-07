@@ -36,6 +36,7 @@ public class User implements UserDetails {
     private Role role;
 
     @Enumerated(EnumType.STRING)
+    @Builder.Default
     private UserStatus status = UserStatus.NOT_ACTIVE;
 
     // ✅ ADD THESE MISSING FIELDS

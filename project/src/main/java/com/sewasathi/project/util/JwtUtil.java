@@ -12,6 +12,8 @@ import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
 import java.time.Instant;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.Function;
 
 @Component
@@ -26,11 +28,23 @@ public class JwtUtil {
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
+    // ✅ Original method - kept for compatibility
     public String generateToken(String username) {
+        return generateTokenWithRole(username, null);
+    }
+
+    // ✅ NEW: Generate token with role included in JWT
+    public String generateTokenWithRole(String username, String role) {
         Instant now = Instant.now();
         Instant expiry = now.plusSeconds(3600); // 1 hour
 
+        Map<String, Object> claims = new HashMap<>();
+        if (role != null) {
+            claims.put("role", role);  // ✅ Include role in JWT
+        }
+
         return Jwts.builder()
+                .claims(claims)
                 .subject(username)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(expiry))
@@ -48,6 +62,11 @@ public class JwtUtil {
 
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
+    }
+
+    // ✅ NEW: Extract role from JWT
+    public String extractRole(String token) {
+        return extractClaim(token, claims -> (String) claims.get("role"));
     }
 
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {

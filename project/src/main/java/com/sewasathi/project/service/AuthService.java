@@ -1,6 +1,5 @@
 package com.sewasathi.project.service;
 
-import com.sewasathi.project.config.EmailConfig;
 import com.sewasathi.project.dto.LoginRequest;
 import com.sewasathi.project.dto.RegisterRequest;
 import com.sewasathi.project.model.Role;
@@ -86,29 +85,14 @@ public class AuthService {
                 .phone(request.getPhone())
                 .address(request.getAddress())
                 .role(Role.ROLE_USER)
-                .status(UserStatus.PENDING)
+                .status(UserStatus.ACTIVE)  // ✅ Changed from PENDING to ACTIVE so users can login immediately
                 .build();
 
         userRepository.save(user);
         logger.info("User registered: {}", user.getId());
 
-        // Generate JWT token for email verification
-        String token = jwtUtil.generateToken(user.getUsername());
-
-        // Create verification link
-        String verificationLink = "http://localhost:8080/api/auth/verify?token=" + token;
-
-        // Send verification email
-        EmailConfig.sendMail(
-                user.getEmail(),
-                "Verify Your SewaSathi Account",
-                "Hello " + user.getFullName() + ",\n\n" +
-                        "Thank you for registering in SewaSathi.\n" +
-                        "Please click the link below to verify your account:\n\n" +
-                        verificationLink + "\n\n" +
-                        "If you did not register, please ignore this email.\n\n" +
-                        "SewaSathi Team"
-        );
+        // ✅ Generate JWT token with role
+        String token = jwtUtil.generateTokenWithRole(user.getUsername(), user.getRole().name());
 
         Map<String, Object> response = new HashMap<>();
         response.put("token", token);
@@ -120,10 +104,11 @@ public class AuthService {
         response.put("address", user.getAddress());
         response.put("role", user.getRole().name());
         response.put("status", user.getStatus().name());
-        response.put("message", "Registration successful. Please verify your email.");
+        response.put("message", "Registration successful. You can now login!");
 
         return response;
     }
+<<<<<<< HEAD
 
     /** ---------------- VERIFY USER ---------------- **/
     public String verifyUser(String token) {
@@ -136,5 +121,111 @@ public class AuthService {
         userRepository.save(user);
 
         return "User verified successfully";
+=======
+    public Map<String, Object> login(LoginRequest request) {
+        logger.info("Login attempt for: {}", request.getEmail());
+
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new RuntimeException("EMAIL_NOT_FOUND"));
+
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            logger.warn("Invalid password for: {}", request.getEmail());
+            throw new RuntimeException("INVALID_PASSWORD");
+        }
+
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new RuntimeException("ACCOUNT_NOT_ACTIVE");
+        }
+
+        // ✅ Generate JWT token with role included
+        String token = jwtUtil.generateTokenWithRole(user.getUsername(), user.getRole().name());
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("token", token);
+        response.put("id", user.getId());
+        response.put("username", user.getUsername());
+        response.put("fullName", user.getFullName());
+        response.put("email", user.getEmail());
+        response.put("phone", user.getPhone());
+        response.put("address", user.getAddress());
+        response.put("role", user.getRole().name());
+        response.put("status", user.getStatus().name());
+
+        logger.info("Login successful for: {}", user.getId());
+
+        return response;
+>>>>>>> 110e644dd96bc2ad659c1e32478eb5225bcf233d
+    }
+
+    public Map<String, Object> registerAdmin(RegisterRequest request) {
+        logger.info("Registering admin: {}", request.getEmail());
+
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new RuntimeException("Email already registered");
+        }
+
+        if (userRepository.existsByUsername(request.getUsername())) {
+            throw new RuntimeException("Username already taken");
+        }
+
+        String hashedPassword = passwordEncoder.encode(request.getPassword());
+
+        User admin = User.builder()
+                .username(request.getUsername())
+                .fullName(request.getFullName())
+                .email(request.getEmail())
+                .password(hashedPassword)
+                .phone(request.getPhone())
+                .address(request.getAddress())
+                .role(Role.ROLE_ADMIN)
+                .status(UserStatus.ACTIVE)  // Admin accounts are active immediately
+                .build();
+
+        userRepository.save(admin);
+        logger.info("Admin registered: {}", admin.getId());
+
+        // ✅ Generate JWT token with role included
+        String token = jwtUtil.generateTokenWithRole(admin.getUsername(), admin.getRole().name());
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("token", token);
+        response.put("id", admin.getId());
+        response.put("username", admin.getUsername());
+        response.put("fullName", admin.getFullName());
+        response.put("email", admin.getEmail());
+        response.put("phone", admin.getPhone());
+        response.put("address", admin.getAddress());
+        response.put("role", admin.getRole().name());
+        response.put("status", admin.getStatus().name());
+        response.put("message", "Admin account created successfully");
+
+        return response;
+    }
+
+    // ✅ NEW: Refresh user info from database
+    public Map<String, Object> refreshUserInfo(Long userId) {
+        logger.info("Refreshing user info for: {}", userId);
+        
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("USER_NOT_FOUND"));
+
+        // ✅ Generate new token with current role
+        String newToken = jwtUtil.generateTokenWithRole(user.getUsername(), user.getRole().name());
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("token", newToken);
+        response.put("id", user.getId());
+        response.put("username", user.getUsername());
+        response.put("fullName", user.getFullName());
+        response.put("email", user.getEmail());
+        response.put("phone", user.getPhone());
+        response.put("address", user.getAddress());
+        response.put("role", user.getRole().name());
+        response.put("status", user.getStatus().name());
+        response.put("message", "User info refreshed successfully");
+
+        logger.info("✅ User info refreshed with new role: {} for user: {}", user.getRole().name(), userId);
+
+        return response;
     }
 }
