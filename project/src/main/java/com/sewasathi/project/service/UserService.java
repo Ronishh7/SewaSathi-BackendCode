@@ -127,46 +127,12 @@ public class UserService {
     }
 
     /**
-<<<<<<< HEAD
+     * <<<<<<< HEAD
      * --------------------- FIND USER BY USERNAME ---------------------
      **/
     public User findByUsername(String username) {
         return userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Admin user not found"));
-=======
-     * Get user profile by ID
-     * Returns the user with current role and status
-     */
-    public User getUserById(Long id) {
-        return userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("USER_NOT_FOUND"));
-    }
 
-    /**
-     * Get all users from the database
-     * Admin only - returns all users regardless of role
-     */
-    public List<User> getAllUsers() {
-        return userRepository.findAll();
-    }
-
-    /**
-     * Get users filtered by role
-     * Returns all users with the specified role (CUSTOMER, PROVIDER, etc.)
-     */
-    public List<User> getUsersByRole(Role role) {
-        return userRepository.findByRole(role);
-    }
-
-    /**
-     * Delete a user by ID
-     * Admin only - permanently deletes a user from the database
-     */
-    public void deleteUser(Long id) {
-        if (!userRepository.existsById(id)) {
-            throw new RuntimeException("USER_NOT_FOUND");
-        }
-        userRepository.deleteById(id);
->>>>>>> 110e644dd96bc2ad659c1e32478eb5225bcf233d
     }
 }
