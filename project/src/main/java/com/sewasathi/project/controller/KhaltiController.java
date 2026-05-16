@@ -8,6 +8,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/khalti")
 @RequiredArgsConstructor
@@ -17,24 +20,36 @@ public class KhaltiController {
     private final KhaltiService khaltiService;
     private final PaymentService paymentService;
 
-    @PostMapping("/verify")
-    public ResponseEntity<String> verifyPayment(@RequestBody KhaltiVerifyRequest request) {
-        boolean verified = khaltiService.verify(request.getToken(), request.getAmount());
-        if (verified) {
-            Payment payment = paymentService.createPayment(request.getBookingId(),
-                    request.getAmount(), "KHALTI", request.getToken());
-            payment.setStatus("SUCCESS");
-            paymentService.markPaymentSuccess(payment.getId());
-            return ResponseEntity.ok("Khalti payment verified successfully with Payment ID: " + payment.getId());
-        } else {
-            return ResponseEntity.badRequest().body("Khalti verification failed");
-        }
+    private Map<String, Object> ok(Object data) {
+        Map<String, Object> m = new HashMap<>();
+        m.put("success", true);
+        m.put("data", data);
+        return m;
     }
 
-    @PostMapping("/refund/{paymentId}")
-    public ResponseEntity<String> refundPayment(@PathVariable Long paymentId) {
-        boolean refunded = paymentService.refundPayment(paymentId);
-        if (refunded) return ResponseEntity.ok("Khalti payment refunded successfully");
-        else return ResponseEntity.badRequest().body("Khalti refund failed or not refundable");
+    private Map<String, Object> err(String msg) {
+        Map<String, Object> m = new HashMap<>();
+        m.put("success", false);
+        m.put("error", msg);
+        return m;
+    }
+
+    @PostMapping("/verify")
+    public ResponseEntity<Map<String, Object>> verify(@RequestBody KhaltiVerifyRequest request) {
+        try {
+            boolean verified = khaltiService.verify(request.getToken(), request.getAmount());
+
+            if (!verified) {
+                paymentService.markPaymentFailed(request.getBookingId());
+                return ResponseEntity.badRequest().body(err("Khalti verification failed"));
+            }
+
+            Payment payment = paymentService.getPaymentByBookingId(request.getBookingId());
+            Payment updated = paymentService.markPaymentSuccess(payment.getId(), request.getToken());
+
+            return ResponseEntity.ok(ok(updated));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(err(e.getMessage()));
+        }
     }
 }

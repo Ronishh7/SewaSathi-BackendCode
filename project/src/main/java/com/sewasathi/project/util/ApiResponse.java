@@ -8,20 +8,14 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ApiResponse<T> {
+    private boolean success;
     private String message;
     private T data;
-    private boolean success = true;
 
-    // existing constructor
-    public ApiResponse(String message, T data) {
-        this.message = message;
-        this.data = data;
+    public ApiResponse(String message, T data, boolean success) {
+        this.success = success; this.message = message; this.data = data;
     }
-
-    // NEW constructor to match your service calls
-    public ApiResponse(boolean success, String message, T data) {
-        this.success = success;
-        this.message = message;
-        this.data = data;
+    public ApiResponse(String message, T data) {
+        this.success = true; this.message = message; this.data = data;
     }
 }

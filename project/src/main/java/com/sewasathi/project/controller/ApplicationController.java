@@ -4,7 +4,6 @@ import com.sewasathi.project.dto.ProfessionalApplicationRequest;
 import com.sewasathi.project.dto.ProfessionalApplicationResponse;
 import com.sewasathi.project.model.ApplicationStatus;
 import com.sewasathi.project.service.ApplicationService;
-import com.sewasathi.project.util.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,206 +12,127 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/applications")
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins = {"http://localhost:5173", "http://localhost:3000"})
 @RequiredArgsConstructor
 public class ApplicationController {
 
-    private static final Logger logger = LoggerFactory.getLogger(ApplicationController.class);
-
+    private static final Logger log = LoggerFactory.getLogger(ApplicationController.class);
     private final ApplicationService applicationService;
 
-    /**
-     * Submit a professional application (User endpoint)
-     */
+    // ── helpers ───────────────────────────────────────────────────────────────
+    private <T> Map<String, Object> ok(T data) {
+        Map<String, Object> m = new HashMap<>(); m.put("success", true); m.put("data", data); return m;
+    }
+    private Map<String, Object> err(String msg) {
+        Map<String, Object> m = new HashMap<>(); m.put("success", false); m.put("error", msg); return m;
+    }
+
+    // ── Submit (authenticated user) ───────────────────────────────────────────
     @PostMapping("/submit")
-    public ResponseEntity<ApiResponse<ProfessionalApplicationResponse>> submitApplication(
+    public ResponseEntity<Map<String, Object>> submit(
             @RequestParam Long userId,
-            @RequestBody ProfessionalApplicationRequest request) {
-
-        logger.info("POST /api/applications/submit - User: {}", userId);
-
+            @RequestBody ProfessionalApplicationRequest req) {
+        log.info("POST /applications/submit userId={}", userId);
         try {
-            ProfessionalApplicationResponse response = applicationService.submitApplication(userId, request);
-            return ResponseEntity.ok(
-                    new ApiResponse<>(true, "Application submitted successfully", response)
-            );
+            return ResponseEntity.ok(ok(applicationService.submitApplication(userId, req)));
         } catch (RuntimeException e) {
-            logger.error("Error submitting application: {}", e.getMessage());
-            return ResponseEntity.badRequest()
-                    .body(new ApiResponse<>(false, e.getMessage(), null));
+            return ResponseEntity.badRequest().body(err(e.getMessage()));
         }
     }
 
-    /**
-     * Get all applications (Admin endpoint)
-     */
+    // ── Get all (admin) ───────────────────────────────────────────────────────
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/all")
-    public ResponseEntity<ApiResponse<List<ProfessionalApplicationResponse>>> getAllApplications() {
-        logger.info("GET /api/applications/all");
-
+    public ResponseEntity<Map<String, Object>> getAll() {
         try {
-            List<ProfessionalApplicationResponse> applications = applicationService.getAllApplications();
-            return ResponseEntity.ok(
-                    new ApiResponse<>(true, "Applications fetched successfully", applications)
-            );
+            List<ProfessionalApplicationResponse> list = applicationService.getAllApplications();
+            return ResponseEntity.ok(ok(list));
         } catch (Exception e) {
-            logger.error("Error fetching applications: {}", e.getMessage());
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(new ApiResponse<>(false, "Error fetching applications", null));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(err(e.getMessage()));
         }
     }
 
-    /**
-     * Get applications by status (Admin endpoint)
-     */
+    // ── Get by status (admin) ─────────────────────────────────────────────────
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/status/{status}")
-    public ResponseEntity<ApiResponse<List<ProfessionalApplicationResponse>>> getApplicationsByStatus(
-            @PathVariable String status) {
-
-        logger.info("GET /api/applications/status/{}", status);
-
+    public ResponseEntity<Map<String, Object>> getByStatus(@PathVariable String status) {
         try {
-            ApplicationStatus appStatus = ApplicationStatus.valueOf(status.toUpperCase());
-            List<ProfessionalApplicationResponse> applications = applicationService
-                    .getApplicationsByStatus(appStatus);
-            return ResponseEntity.ok(
-                    new ApiResponse<>(true, "Applications fetched successfully", applications)
-            );
+            ApplicationStatus s = ApplicationStatus.valueOf(status.toUpperCase());
+            return ResponseEntity.ok(ok(applicationService.getApplicationsByStatus(s)));
         } catch (IllegalArgumentException e) {
-            logger.error("Invalid status: {}", status);
-            return ResponseEntity.badRequest()
-                    .body(new ApiResponse<>(false, "Invalid status: " + status, null));
+            return ResponseEntity.badRequest().body(err("Invalid status: " + status));
         } catch (Exception e) {
-            logger.error("Error fetching applications: {}", e.getMessage());
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(new ApiResponse<>(false, "Error fetching applications", null));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(err(e.getMessage()));
         }
     }
 
-    /**
-     * Get single application by ID
-     */
+    // ── Get by ID ─────────────────────────────────────────────────────────────
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<ProfessionalApplicationResponse>> getApplicationById(
-            @PathVariable Long id) {
-
-        logger.info("GET /api/applications/{}", id);
-
+    public ResponseEntity<Map<String, Object>> getById(@PathVariable Long id) {
         try {
-            ProfessionalApplicationResponse application = applicationService.getApplicationById(id);
-            return ResponseEntity.ok(
-                    new ApiResponse<>(true, "Application fetched successfully", application)
-            );
+            return ResponseEntity.ok(ok(applicationService.getApplicationById(id)));
         } catch (RuntimeException e) {
-            logger.error("Error fetching application: {}", e.getMessage());
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(new ApiResponse<>(false, e.getMessage(), null));
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(err(e.getMessage()));
         }
     }
 
-    /**
-     * Get user's application
-     */
+    // ── Get by user (authenticated) ───────────────────────────────────────────
     @GetMapping("/user/{userId}")
-    public ResponseEntity<ApiResponse<ProfessionalApplicationResponse>> getUserApplication(
-            @PathVariable Long userId) {
-
-        logger.info("GET /api/applications/user/{}", userId);
-
+    public ResponseEntity<Map<String, Object>> getByUser(@PathVariable Long userId) {
         try {
-            ProfessionalApplicationResponse application = applicationService.getUserApplication(userId);
-            return ResponseEntity.ok(
-                    new ApiResponse<>(true, "Application fetched successfully", application)
-            );
+            return ResponseEntity.ok(ok(applicationService.getUserApplication(userId)));
         } catch (RuntimeException e) {
-            logger.error("Error fetching user application: {}", e.getMessage());
-            if (e.getMessage().equals("APPLICATION_NOT_FOUND")) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body(new ApiResponse<>(false, "No application found for this user", null));
-            }
-            return ResponseEntity.badRequest()
-                    .body(new ApiResponse<>(false, e.getMessage(), null));
+            if (e.getMessage().contains("NOT_FOUND"))
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(err(e.getMessage()));
+            return ResponseEntity.badRequest().body(err(e.getMessage()));
         }
     }
 
-    /**
-     * Approve an application (Admin endpoint)
-     */
+    // ── Approve (admin) ───────────────────────────────────────────────────────
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}/approve")
-    public ResponseEntity<ApiResponse<ProfessionalApplicationResponse>> approveApplication(
+    public ResponseEntity<Map<String, Object>> approve(
             @PathVariable Long id,
-            @RequestBody(required = false) Map<String, String> request) {
-
-        logger.info("PUT /api/applications/{}/approve", id);
-
+            @RequestBody(required = false) Map<String, String> body) {
         try {
-            String adminNotes = request != null ? request.get("adminNotes") : "";
-            ProfessionalApplicationResponse response = applicationService.approveApplication(id, adminNotes);
-            return ResponseEntity.ok(
-                    new ApiResponse<>(true, "Application approved and user promoted to provider", response)
-            );
+            String notes = body != null ? body.getOrDefault("adminNotes", "") : "";
+            return ResponseEntity.ok(ok(applicationService.approveApplication(id, notes)));
         } catch (RuntimeException e) {
-            logger.error("Error approving application: {}", e.getMessage());
-            return ResponseEntity.badRequest()
-                    .body(new ApiResponse<>(false, e.getMessage(), null));
+            return ResponseEntity.badRequest().body(err(e.getMessage()));
         }
     }
 
-    /**
-     * Reject an application (Admin endpoint)
-     */
+    // ── Reject (admin) ────────────────────────────────────────────────────────
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}/reject")
-    public ResponseEntity<ApiResponse<ProfessionalApplicationResponse>> rejectApplication(
+    public ResponseEntity<Map<String, Object>> reject(
             @PathVariable Long id,
-            @RequestBody Map<String, String> request) {
-
-        logger.info("PUT /api/applications/{}/reject", id);
-
+            @RequestBody Map<String, String> body) {
+        String reason = body.getOrDefault("rejectionReason", "").trim();
+        if (reason.isEmpty())
+            return ResponseEntity.badRequest().body(err("Rejection reason is required"));
         try {
-            String rejectionReason = request.get("rejectionReason");
-            if (rejectionReason == null || rejectionReason.trim().isEmpty()) {
-                return ResponseEntity.badRequest()
-                        .body(new ApiResponse<>(false, "Rejection reason is required", null));
-            }
-
-            ProfessionalApplicationResponse response = applicationService
-                    .rejectApplication(id, rejectionReason);
-            return ResponseEntity.ok(
-                    new ApiResponse<>(true, "Application rejected", response)
-            );
+            return ResponseEntity.ok(ok(applicationService.rejectApplication(id, reason)));
         } catch (RuntimeException e) {
-            logger.error("Error rejecting application: {}", e.getMessage());
-            return ResponseEntity.badRequest()
-                    .body(new ApiResponse<>(false, e.getMessage(), null));
+            return ResponseEntity.badRequest().body(err(e.getMessage()));
         }
     }
 
-    /**
-     * Delete an application (Admin endpoint)
-     */
+    // ── Delete (admin) ────────────────────────────────────────────────────────
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<Void>> deleteApplication(@PathVariable Long id) {
-        logger.info("DELETE /api/applications/{}", id);
-
+    public ResponseEntity<Map<String, Object>> delete(@PathVariable Long id) {
         try {
             applicationService.deleteApplication(id);
-            return ResponseEntity.ok(
-                    new ApiResponse<>(true, "Application deleted successfully", null)
-            );
+            Map<String, Object> m = new HashMap<>(); m.put("success", true); m.put("message", "Deleted"); return ResponseEntity.ok(m);
         } catch (RuntimeException e) {
-            logger.error("Error deleting application: {}", e.getMessage());
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(new ApiResponse<>(false, e.getMessage(), null));
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(err(e.getMessage()));
         }
     }
 }

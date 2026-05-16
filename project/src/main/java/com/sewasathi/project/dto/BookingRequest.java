@@ -8,5 +8,6 @@ public record BookingRequest(
         Long serviceId,
         LocalDate bookingDate,
         LocalTime bookingTime,
-        String address
+        String address,
+        String notes
 ) {}

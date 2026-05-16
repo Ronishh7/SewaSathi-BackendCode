@@ -6,20 +6,16 @@ import java.math.BigDecimal;
 
 @Entity
 @Table(name = "services")
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Sewa {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
-    private String name;
-    private String description;
+    private String     name;
+    private String     description;
     private BigDecimal price;
-    private String category;
-    private String imageUrl;
+    private String     category;
+    private String     imageUrl;
+    private Double     rating;
+    private Integer    reviewCount;
+    private Boolean    active;
 }

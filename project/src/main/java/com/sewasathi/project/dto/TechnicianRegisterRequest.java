@@ -4,11 +4,14 @@ import lombok.Data;
 
 @Data
 public class TechnicianRegisterRequest {
-    private String fullName;          // Technician's full name
-    private String email;             // User email
-    private String phone;             // Technician phone
-    private String citizenshipImage;  // Path/URL to citizenship image
-    private String panImage;          // Path/URL to PAN image
-    private String address;           // User address
-    private String password;          // Optional: if you want to set custom password
+    private String fullName;
+    private String email;
+    private String phone;
+    private String citizenshipFrontImage;
+    private String citizenshipBackImage;
+    private String panImage;
+    private String address;
+    private String serviceTypes;
+    private String experience;
+    private String password;
 }

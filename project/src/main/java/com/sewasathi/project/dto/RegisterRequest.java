@@ -4,7 +4,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
-@Data  // ✅ Generates getters/setters
+@Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class RegisterRequest {

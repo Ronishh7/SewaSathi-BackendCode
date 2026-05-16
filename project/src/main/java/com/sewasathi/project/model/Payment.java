@@ -5,26 +5,17 @@ import lombok.*;
 
 @Entity
 @Table(name = "payments")
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Payment {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private Double amount;
+    private String paymentMethod;  // COD, ESEWA, KHALTI, FONEPAY
+    private String paymentRefId;
+    private String status;         // PENDING, SUCCESS, FAILED, REFUNDED
 
-    private String paymentType; // ESEWA or KHALTI
-
-    private String paymentRefId; // Transaction reference ID
-
-    private String status; // PENDING, SUCCESS, FAILED, REFUNDED
-
-    @ManyToOne(fetch = FetchType.LAZY)
+    @OneToOne
     @JoinColumn(name = "booking_id")
     private Booking booking;
 }

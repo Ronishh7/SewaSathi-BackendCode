@@ -1,9 +1,6 @@
 package com.sewasathi.project.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import java.time.LocalDateTime;
 
 @Data
@@ -26,7 +23,7 @@ public class ProfessionalApplicationResponse {
     private LocalDateTime submittedDate;
     private LocalDateTime reviewedDate;
     private String rejectionReason;
-    private UserDto user; // Include updated user info for frontend
+    private UserDto user;
 
     @Data
     @NoArgsConstructor

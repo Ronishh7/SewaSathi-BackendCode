@@ -4,7 +4,7 @@ import lombok.Data;
 
 @Data
 public class EsewaVerifyRequest {
-    private Long bookingId;
-    private Double amount;
-    private String refId; // Esewa transaction ID
+    private Long bookingId;   // booking ID
+    private Double amount;    // payment amount
+    private String refId;     // eSewa transaction reference ID
 }

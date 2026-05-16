@@ -1,8 +1,9 @@
 package com.sewasathi.project.repository;
 
-import com.sewasathi.project.model.User;
 import com.sewasathi.project.model.Role;
+import com.sewasathi.project.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+
 import java.util.List;
 import java.util.Optional;
 

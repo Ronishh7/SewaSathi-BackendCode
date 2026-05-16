@@ -1,8 +1,8 @@
 package com.sewasathi.project.dto;
 
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
 
 @Data
 @NoArgsConstructor
@@ -11,10 +11,10 @@ public class ProfessionalApplicationRequest {
     private String fullName;
     private String email;
     private String phone;
-    private String serviceTypes;  // Comma-separated or JSON array string
+    private String serviceTypes;      // comma-separated
     private String experience;
     private String address;
-    private String panCardImage;  // Base64
-    private String citizenshipImage1;  // Base64
-    private String citizenshipImage2;  // Base64
+    private String panCardImage;      // base64
+    private String citizenshipImage1; // base64
+    private String citizenshipImage2; // base64
 }

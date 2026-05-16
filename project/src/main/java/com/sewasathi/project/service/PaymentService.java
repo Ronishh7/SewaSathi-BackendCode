@@ -15,89 +15,77 @@ public class PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final BookingRepository bookingRepository;
-    private final EsewaService esewaService;
-    private final KhaltiService khaltiService;
 
-    // Create payment
-    public Payment createPayment(Long bookingId, Double amount, String paymentType, String paymentRefId) {
+    // ── Initiate / Create ─────────────────────────────────────────────────────
+    public Payment initiatePayment(Long bookingId, String method) {
         Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new RuntimeException("Booking not found"));
+                .orElseThrow(() -> new RuntimeException("Booking not found: " + bookingId));
 
-        Payment payment = Payment.builder()
-                .booking(booking)
-                .amount(amount)
-                .paymentType(paymentType)
-                .paymentRefId(paymentRefId)
-                .status("PENDING")
-                .build();
-
-        Payment savedPayment = paymentRepository.save(payment);
-
-        // Check for extra payment
-        if (amount > booking.getAmount()) {
-            double extra = amount - booking.getAmount();
-            refundExtra(savedPayment, extra);
-        }
-
-        return savedPayment;
+        // If payment already exists return it (idempotent)
+        return paymentRepository.findByBookingId(bookingId).orElseGet(() -> {
+            Payment payment = Payment.builder()
+                    .booking(booking)
+                    .amount(booking.getAmount())
+                    .paymentMethod(method)
+                    .status("PENDING")
+                    .build();
+            return paymentRepository.save(payment);
+        });
     }
 
-    // Refund extra payment
-    private void refundExtra(Payment payment, double extraAmount) {
-        boolean refundSuccess = false;
-
-        if (payment.getPaymentType().equalsIgnoreCase("ESEWA")) {
-            refundSuccess = esewaService.refund(payment.getPaymentRefId(), extraAmount);
-        } else if (payment.getPaymentType().equalsIgnoreCase("KHALTI")) {
-            refundSuccess = khaltiService.refund(payment.getPaymentRefId(), extraAmount);
-        }
-
-        if (refundSuccess) {
-            System.out.println("Extra amount refunded: " + extraAmount + " for paymentId: " + payment.getId());
-        } else {
-            System.out.println("Extra amount refund failed for paymentId: " + payment.getId());
-        }
+    // ── Get by booking ────────────────────────────────────────────────────────
+    public Payment getPaymentByBookingId(Long bookingId) {
+        return paymentRepository.findByBookingId(bookingId)
+                .orElseThrow(() -> new RuntimeException("Payment not found for booking: " + bookingId));
     }
 
-    // Verify payment and mark SUCCESS
-    public Payment markPaymentSuccess(Long paymentId) {
-        Payment payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() -> new RuntimeException("Payment not found"));
-
-        payment.setStatus("SUCCESS");
-        return paymentRepository.save(payment);
+    // ── Get by payment ID ─────────────────────────────────────────────────────
+    public Payment getPaymentById(Long paymentId) {
+        return paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new RuntimeException("Payment not found: " + paymentId));
     }
 
-    // Refund full payment
-    public boolean refundPayment(Long paymentId) {
-        Payment payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() -> new RuntimeException("Payment not found"));
-
-        if (!payment.getStatus().equals("SUCCESS")) return false;
-
-        boolean refunded = false;
-        if (payment.getPaymentType().equalsIgnoreCase("ESEWA")) {
-            refunded = esewaService.refund(payment.getPaymentRefId(), payment.getAmount());
-        } else if (payment.getPaymentType().equalsIgnoreCase("KHALTI")) {
-            refunded = khaltiService.refund(payment.getPaymentRefId(), payment.getAmount());
-        }
-
-        if (refunded) {
-            payment.setStatus("REFUNDED");
-            paymentRepository.save(payment);
-        }
-
-        return refunded;
-    }
-
-    // Get all payments
+    // ── Get all ───────────────────────────────────────────────────────────────
     public List<Payment> getAllPayments() {
         return paymentRepository.findAll();
     }
 
-    // Get payment by ID
-    public Payment getPaymentById(Long id) {
-        return paymentRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Payment not found"));
+    // ── Mark success ──────────────────────────────────────────────────────────
+    public Payment markPaymentSuccess(Long paymentId, String refId) {
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new RuntimeException("Payment not found: " + paymentId));
+
+        payment.setStatus("SUCCESS");
+        payment.setPaymentRefId(refId);
+
+        Booking booking = payment.getBooking();
+        booking.setStatus("CONFIRMED");
+        bookingRepository.save(booking);
+
+        return paymentRepository.save(payment);
+    }
+
+    // ── Mark failed ───────────────────────────────────────────────────────────
+    public void markPaymentFailed(Long bookingId) {
+        paymentRepository.findByBookingId(bookingId).ifPresent(payment -> {
+            payment.setStatus("FAILED");
+            paymentRepository.save(payment);
+        });
+    }
+
+    // ── Refund ────────────────────────────────────────────────────────────────
+    public boolean refundPayment(Long paymentId) {
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new RuntimeException("Payment not found: " + paymentId));
+
+        if (!"SUCCESS".equals(payment.getStatus())) return false;
+
+        payment.setStatus("REFUNDED");
+        if (payment.getBooking() != null) {
+            payment.getBooking().setStatus("CANCELLED");
+            bookingRepository.save(payment.getBooking());
+        }
+        paymentRepository.save(payment);
+        return true;
     }
 }

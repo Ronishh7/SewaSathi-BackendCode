@@ -7,96 +7,106 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @RestController
-@RequestMapping("/api/assignment")
+@RequestMapping("/api/assignment") // ✅ MATCH POSTMAN (singular)
+@CrossOrigin(origins = {"http://localhost:5173", "http://localhost:3000"})
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class AssignmentController {
 
     private final AssignmentService assignmentService;
 
-    // CREATE
+    // ✅ RESPONSE FORMAT
+    private Map<String, Object> ok(Object data) {
+        return Map.of("success", true, "data", data);
+    }
+
+    private Map<String, Object> err(String message) {
+        return Map.of("success", false, "error", message);
+    }
+
+    // ✅ MAP ENTITY → RESPONSE
+    private Map<String, Object> toMap(Assignment a) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", a.getId());
+        m.put("status", a.getStatus());
+        m.put("bookingId", a.getBooking().getId());
+        m.put("technicianId", a.getTechnician().getId());
+        m.put("technicianName", a.getTechnician().getName());
+        return m;
+    }
+
+    // ✅ 1. CREATE ASSIGNMENT
     @PostMapping
-    public ResponseEntity<?> createAssignment(@RequestBody AssignmentRequest request) {
+    public ResponseEntity<Map<String, Object>> create(@RequestBody AssignmentRequest request) {
         try {
             Assignment assignment = assignmentService.createAssignment(request);
-            return ResponseEntity.ok(Map.of(
-                    "success", true,
-                    "data", assignment,
-                    "message", "Assignment created successfully"
-            ));
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "success", false,
-                    "message", e.getMessage()
-            ));
+            return ResponseEntity.ok(ok(toMap(assignment)));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(err(e.getMessage()));
         }
     }
 
-    // GET all
+    // ✅ 2. GET ALL
     @GetMapping
-    public ResponseEntity<List<Assignment>> getAllAssignments() {
-        return ResponseEntity.ok(assignmentService.getAllAssignments());
+    public ResponseEntity<Map<String, Object>> getAll() {
+        List<Map<String, Object>> list = assignmentService.getAllAssignments()
+                .stream()
+                .map(this::toMap)
+                .toList();
+
+        return ResponseEntity.ok(ok(list));
     }
 
-    // GET by ID
+    // ✅ 3. GET BY ID
     @GetMapping("/{id}")
-    public ResponseEntity<?> getAssignmentById(@PathVariable Long id) {
+    public ResponseEntity<Map<String, Object>> getById(@PathVariable Long id) {
         try {
-            Assignment assignment = assignmentService.getAssignmentById(id);
-            return ResponseEntity.ok(Map.of(
-                    "success", true,
-                    "data", assignment
-            ));
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "success", false,
-                    "message", e.getMessage()
-            ));
+            Assignment a = assignmentService.getAssignmentById(id);
+            return ResponseEntity.ok(ok(toMap(a)));
+        } catch (Exception e) {
+            return ResponseEntity.status(404).body(err(e.getMessage()));
         }
     }
 
-    // GET by Technician
+    // ✅ 4. GET BY TECHNICIAN
     @GetMapping("/technician/{techId}")
-    public ResponseEntity<List<Assignment>> getAssignmentsByTechnician(@PathVariable Long techId) {
-        return ResponseEntity.ok(assignmentService.getAssignmentsByTechnician(techId));
+    public ResponseEntity<Map<String, Object>> getByTechnician(@PathVariable Long techId) {
+
+        List<Map<String, Object>> list = assignmentService.getAssignmentsByTechnician(techId)
+                .stream()
+                .map(this::toMap)
+                .toList();
+
+        return ResponseEntity.ok(ok(list));
     }
 
-    // UPDATE
+    // ✅ 5. UPDATE
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateAssignment(@PathVariable Long id, @RequestBody AssignmentRequest request) {
+    public ResponseEntity<Map<String, Object>> update(
+            @PathVariable Long id,
+            @RequestBody AssignmentRequest request) {
+
         try {
-            Assignment assignment = assignmentService.updateAssignment(id, request);
-            return ResponseEntity.ok(Map.of(
-                    "success", true,
-                    "data", assignment,
-                    "message", "Assignment updated successfully"
-            ));
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "success", false,
-                    "message", e.getMessage()
-            ));
+            Assignment updated = assignmentService.updateAssignment(id, request);
+            return ResponseEntity.ok(ok(toMap(updated)));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(err(e.getMessage()));
         }
     }
 
-    // DELETE
+    // ✅ 6. DELETE
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteAssignment(@PathVariable Long id) {
+    public ResponseEntity<Map<String, Object>> delete(@PathVariable Long id) {
         try {
             assignmentService.deleteAssignment(id);
             return ResponseEntity.ok(Map.of(
                     "success", true,
-                    "message", "Assignment deleted successfully"
+                    "message", "Deleted successfully"
             ));
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "success", false,
-                    "message", e.getMessage()
-            ));
+        } catch (Exception e) {
+            return ResponseEntity.status(404).body(err(e.getMessage()));
         }
     }
 }

@@ -1,10 +1,11 @@
 package com.sewasathi.project.model;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.*;
 
-@Data
 @Entity
+@Table(name = "technicians")
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Technician {
 
     @Id
@@ -14,11 +15,26 @@ public class Technician {
     private String name;
     private String email;
     private String phone;
-    private String citizenshipImage;
+    private String address;
+    private String serviceTypes;
+    private String experience;
+
+    @Lob
+    @Column(columnDefinition = "LONGTEXT")
+    private String citizenshipImage; // Front side
+
+    @Lob
+    @Column(name = "citizenship_back", columnDefinition = "LONGTEXT")
+    private String citizenshipBack;
+
+    @Lob
+    @Column(columnDefinition = "LONGTEXT")
     private String panImage;
 
     @Enumerated(EnumType.STRING)
-    private UserStatus status;  // Enum, not String
+    @Column(columnDefinition = "VARCHAR(255) DEFAULT 'ACTIVE'")
+    @Builder.Default
+    private UserStatus status = UserStatus.ACTIVE;
 
     @OneToOne
     @JoinColumn(name = "user_id", nullable = false)

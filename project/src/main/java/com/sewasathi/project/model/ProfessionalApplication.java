@@ -1,10 +1,7 @@
 package com.sewasathi.project.model;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 import jakarta.persistence.*;
+import lombok.*;
 import java.time.LocalDateTime;
 
 @Entity
@@ -19,7 +16,7 @@ public class ProfessionalApplication {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
@@ -27,24 +24,19 @@ public class ProfessionalApplication {
     private String email;
     private String phone;
 
-    @Lob
-    @Column(columnDefinition = "LONGTEXT")
-    private String serviceTypes;  // Comma-separated or JSON array
+    @Lob @Column(columnDefinition = "LONGTEXT")
+    private String serviceTypes;
 
     private String experience;
     private String address;
 
-    // Document uploads as base64 or file paths
-    @Lob
-    @Column(columnDefinition = "LONGTEXT")
+    @Lob @Column(columnDefinition = "LONGTEXT")
     private String panCardImage;
 
-    @Lob
-    @Column(columnDefinition = "LONGTEXT")
+    @Lob @Column(columnDefinition = "LONGTEXT")
     private String citizenshipImage1;
 
-    @Lob
-    @Column(columnDefinition = "LONGTEXT")
+    @Lob @Column(columnDefinition = "LONGTEXT")
     private String citizenshipImage2;
 
     @Enumerated(EnumType.STRING)
@@ -56,7 +48,5 @@ public class ProfessionalApplication {
     private String rejectionReason;
 
     @PrePersist
-    protected void onCreate() {
-        submittedDate = LocalDateTime.now();
-    }
+    protected void onCreate() { submittedDate = LocalDateTime.now(); }
 }

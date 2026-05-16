@@ -55,7 +55,8 @@ public class UserService {
         // 5️⃣ Create Technician entity
         Technician technician = new Technician();
         technician.setUser(user);
-        technician.setCitizenshipImage(request.getCitizenshipImage());
+        technician.setCitizenshipImage(request.getCitizenshipFrontImage());
+        technician.setCitizenshipImage(request.getCitizenshipBackImage());
         technician.setPanImage(request.getPanImage());
         technician.setStatus(UserStatus.NOT_ACTIVE);
         technicianRepository.save(technician);

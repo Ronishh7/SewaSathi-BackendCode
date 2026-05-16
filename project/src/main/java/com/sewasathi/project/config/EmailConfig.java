@@ -1,47 +1,41 @@
 package com.sewasathi.project.config;
 
-import jakarta.mail.*;
-import jakarta.mail.internet.InternetAddress;
-import jakarta.mail.internet.MimeMessage;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.stereotype.Component;
 
-import java.util.Properties;
-
+/**
+ * EmailConfig — sends real emails to the actual recipient address.
+ * SMTP settings are loaded from application.properties (spring.mail.*).
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
 public class EmailConfig {
 
-    public static void sendMail(String email, String subject, String body) {
+    private final JavaMailSender mailSender;
 
-        final String username = "a1c444a54235ac";
-        final String password = "a360a6c6d2ce41";
-
-        Properties prop = new Properties();
-        prop.put("mail.smtp.auth", "true");
-        prop.put("mail.smtp.starttls.enable", "true");
-        prop.put("mail.smtp.host", "sandbox.smtp.mailtrap.io");
-        prop.put("mail.smtp.port", "587");
-
-        Session session = Session.getInstance(prop, new Authenticator() {
-            @Override
-            protected PasswordAuthentication getPasswordAuthentication() {
-                return new PasswordAuthentication(username, password);
-            }
-        });
-
+    /**
+     * Send a plain-text email to the real recipient.
+     *
+     * @param to      The real destination email address (e.g. john@gmail.com)
+     * @param subject Email subject
+     * @param body    Plain-text body
+     */
+    public void sendMail(String to, String subject, String body) {
         try {
-            Message message = new MimeMessage(session);
-            message.setFrom(new InternetAddress("test@sewasathi.com"));
-            message.setRecipients(
-                    Message.RecipientType.TO,
-                    InternetAddress.parse(email)
-            );
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom("sewasathi.noreply@gmail.com");
+            message.setTo(to);
             message.setSubject(subject);
             message.setText(body);
-
-            Transport.send(message);
-
-            System.out.println("Email sent successfully!");
-
-        } catch (MessagingException e) {
-            e.printStackTrace();
+            mailSender.send(message);
+            log.info("✅ Email sent successfully to: {}", to);
+        } catch (Exception e) {
+            // Log but NEVER block the calling operation
+            log.error("❌ Email to {} failed: {}", to, e.getMessage());
         }
     }
 }
